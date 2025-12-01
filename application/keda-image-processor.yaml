@@ -1,0 +1,121 @@
+---
+# Deployment for Image Processor Application
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: image-processor
+  namespace: image-processor
+  labels:
+    app: image-processor
+spec:
+  replicas: 1  # KEDA will manage this
+  selector:
+    matchLabels:
+      app: image-processor
+  template:
+    metadata:
+      labels:
+        app: image-processor
+    spec:
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+      - name: processor
+        image: mcr.microsoft.com/azure-cli:latest
+        command: ["/bin/bash"]
+        args:
+          - -c
+          - |
+            echo "Image Processor Starting..."
+            echo "Storage Account: YOUR_STORAGE_ACCOUNT_NAME"
+            echo "Queue Name: images-to-process"
+            echo "Waiting for images to process..."
+            
+            # Install azure-storage-queue for queue operations
+            pip install azure-storage-queue azure-identity
+            
+            # Simulating image processing workload
+            while true; do
+              echo "Processing image batch at $(date)"
+              echo "Checking queue: images-to-process for new images..."
+              
+              # In a real scenario, this would:
+              # 1. Check Azure Storage Queue for messages
+              # 2. Download images from 'images' container
+              # 3. Process images
+              # 4. Upload processed images to 'processed-images' container
+              # 5. Delete queue messages
+              
+              sleep 30
+            done
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        env:
+        - name: AZURE_STORAGE_CONNECTION_STRING
+          valueFrom:
+            secretKeyRef:
+              name: azure-storage-secret
+              key: connection-string
+        - name: QUEUE_NAME
+          value: "images-to-process"
+        - name: INPUT_CONTAINER
+          value: "images"
+        - name: OUTPUT_CONTAINER
+          value: "processed-images"
+
+---
+# Service for the application (optional, for monitoring)
+apiVersion: v1
+kind: Service
+metadata:
+  name: image-processor-service
+  namespace: image-processor
+spec:
+  selector:
+    app: image-processor
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8080
+
+---
+# TriggerAuthentication for Azure Queue using connection string
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: azure-queue-auth
+  namespace: image-processor
+spec:
+  secretTargetRef:
+  - parameter: connection
+    name: azure-storage-secret
+    key: connection-string
+
+---
+# KEDA ScaledObject - Scales based on Azure Storage Queue length
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: image-processor-scaler
+  namespace: image-processor
+spec:
+  scaleTargetRef:
+    name: image-processor
+  minReplicaCount: 1      # Minimum pods when queue is empty
+  maxReplicaCount: 10     # Maximum pods when queue is full
+  pollingInterval: 10     # Check queue every 10 seconds
+  cooldownPeriod: 60      # Wait 60 seconds before scaling down
+  triggers:
+  - type: azure-queue
+    metadata:
+      queueName: images-to-process
+      queueLength: "5"    # Scale up when queue has more than 5 messages per pod
+      accountName: YOUR_STORAGE_ACCOUNT_NAME  # Replace with your storage account name
+      cloud: AzurePublicCloud
+    authenticationRef:
+      name: azure-queue-auth

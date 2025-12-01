@@ -1,0 +1,127 @@
+# Terraform Variables Configuration
+# Copy this file to terraform.tfvars and update with your specific values
+
+# ============================================================
+# BASIC CONFIGURATION
+# ============================================================
+
+# Azure region for resource deployment
+resource_group_location = "Australia East"
+
+# Environment tag for all resources
+environment = "demo"
+
+# Tags applied to all resources
+tags = {
+  Environment = "Demo"
+  Project     = "AKS-KEDA-AutoScaling"
+  Owner       = "YourName"
+  CostCenter  = "Engineering"
+  Repository  = "https://github.com/srinath441/AKS-KEDA-AutoScaling"
+}
+
+# ============================================================
+# AKS CLUSTER CONFIGURATION
+# ============================================================
+
+# AKS cluster name (must be globally unique within subscription)
+cluster_name = "aks-keda-demo-001"
+
+# DNS prefix for the cluster
+dns_prefix = "aks-keda-demo"
+
+# Kubernetes version
+kubernetes_version = "1.32.5"
+
+# ============================================================
+# NETWORKING CONFIGURATION  
+# ============================================================
+
+# Virtual network address space
+vnet_address_space = ["10.140.0.0/16"]
+
+# Subnet for AKS nodes
+aks_subnet_address_prefix = ["10.140.1.0/26"]
+
+# Subnet for private endpoints
+private_endpoint_subnet_address_prefix = ["10.140.2.0/24"]
+
+# Subnet for jump server (optional)
+jump_subnet_address_prefix = ["10.140.3.0/24"]
+
+# Pod CIDR for Azure CNI Overlay mode
+pod_cidr = "10.244.0.0/16"
+
+# Azure Firewall IP (optional - set to null if not using)
+firewall_ip = null
+# firewall_ip = "10.100.1.4"  # Uncomment and set if using Azure Firewall
+
+# ============================================================
+# SECURITY CONFIGURATION
+# ============================================================
+
+# Key Vault name (must be globally unique)
+key_vault_name = "kv-aks-keda-demo-001"
+
+# Key Vault SKU
+key_vault_sku = "standard"
+
+# Enable private endpoint for Key Vault
+enable_key_vault_private_endpoint = true
+
+# ============================================================
+# NODE POOL CONFIGURATION
+# ============================================================
+
+# System Node Pool (critical addons only)
+system_node_pool_name = "system"
+system_node_vm_size   = "Standard_D2s_v3"
+system_node_count     = 2
+system_node_min_count = 2
+system_node_max_count = 5
+
+# User Node Pool (application workloads)
+user_node_pool_name = "user"
+user_node_vm_size   = "Standard_D2s_v3"  
+user_node_count     = 2
+user_node_min_count = 2
+user_node_max_count = 10
+
+# ============================================================
+# MONITORING CONFIGURATION
+# ============================================================
+
+# Log Analytics workspace retention (days)
+log_analytics_retention_days = 30
+
+# ============================================================
+# KEDA CONFIGURATION
+# ============================================================
+
+# Enable KEDA installation instructions
+enable_keda = true
+
+# KEDA namespace
+keda_namespace = "keda"
+
+# KEDA Helm chart version
+keda_chart_version = "2.16.0"
+
+# ============================================================
+# EXAMPLE CONFIGURATIONS FOR DIFFERENT ENVIRONMENTS
+# ============================================================
+
+# Development Environment Example:
+# cluster_name = "aks-keda-dev-001"
+# system_node_min_count = 1
+# user_node_min_count = 1
+# user_node_max_count = 5
+# log_analytics_retention_days = 7
+
+# Production Environment Example:
+# cluster_name = "aks-keda-prod-001"
+# system_node_min_count = 3
+# user_node_min_count = 3
+# user_node_max_count = 20
+# log_analytics_retention_days = 90
+# enable_key_vault_private_endpoint = true
